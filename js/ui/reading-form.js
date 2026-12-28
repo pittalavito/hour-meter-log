@@ -1,8 +1,8 @@
-import { formatShort, today } from '../domain/dates.js';
+import { formatShort, formatWeekday, today } from '../domain/dates.js';
 import { formatHours, parseHours } from '../domain/numbers.js';
 import { STATUS, findAnomaly, normalizeVehicleId, previousReading, readingKey, statusOf } from '../domain/readings.js';
 import { shrinkPhoto } from '../services/photos.js';
-import { $, confirmTap, html, pickFile, toast } from './dom.js';
+import { $, confirmTap, html, joinFilled, pickFile } from './dom.js';
 
 const ANOMALY_MESSAGES = {
   'below-previous': (last) => `Attenzione: è meno dell'ultima lettura (${last}).`,
@@ -59,6 +59,27 @@ export function createReadingForm({ store, getReader, onSaved, onDeleted }) {
     readButton.hidden = !session?.photo || !getReader();
   }
 
+  /**
+   * Shows only what the user has to fill in: the vehicle if it is not chosen yet,
+   * its details if the vehicle is new, otherwise a one-line summary.
+   */
+  function updateLayout() {
+    const id = vehicleId();
+    const isNewVehicle = id !== '' && !store.vehicle(id);
+    const showDetails = session.isEditingDetails || isNewVehicle;
+    $('#form-vehicle').hidden = session.isVehicleGiven && !session.isEditingDetails;
+    $('#form-details').hidden = !showDetails;
+    $('#form-summary').hidden = showDetails || id === '';
+    const { client, operator, date } = fields;
+    const day = date.value === today() ? 'oggi' : date.value && formatWeekday(date.value);
+    $('#form-summary-text').textContent = joinFilled(client.value, operator.value, session.shift, day);
+  }
+
+  function editDetails() {
+    session.isEditingDetails = true;
+    updateLayout();
+  }
+
   function drawVehicleChips() {
     const id = vehicleId();
     const isKnown = Boolean(store.vehicle(id));
@@ -76,6 +97,7 @@ export function createReadingForm({ store, getReader, onSaved, onDeleted }) {
     fields.operator.value = vehicle.operator;
     setShift(vehicle.shift);
     drawVehicleChips();
+    updateLayout();
     showCheck();
   }
 
@@ -113,10 +135,12 @@ export function createReadingForm({ store, getReader, onSaved, onDeleted }) {
       photo: null,
       detectedHours: reading.detectedHours ?? null,
       readCount: 0,
+      isVehicleGiven: key != null,
+      isEditingDetails: false,
     };
     const hours = reading.hours ?? session.detectedHours;
 
-    $('#form-title').textContent = isEdit ? 'Modifica lettura' : 'Nuova lettura';
+    $('#form-title').textContent = reading.vehicleId ?? 'Nuova lettura';
     fields.hours.value = hours == null ? '' : formatHours(hours);
     fields.vehicle.value = reading.vehicleId ?? '';
     fields.client.value = reading.client ?? '';
@@ -130,10 +154,11 @@ export function createReadingForm({ store, getReader, onSaved, onDeleted }) {
     setPhoto(null);
     setShift(reading.shift ?? 'giorno');
     drawVehicleChips();
+    updateLayout();
     const isDetected = reading.hours == null && session.detectedHours != null;
     showCheck(isDetected ? 'Numero letto dalla foto: controllalo e salva. ' : '');
     dialog.showModal();
-    dialog.scrollTop = 0;
+    $('#form-body').scrollTop = 0;
 
     if (photoFile) usePhoto(photoFile);
     else if (isEdit && reading.hasPhoto) session.savedPhotoLoading = loadSavedPhoto(key);
@@ -202,7 +227,10 @@ export function createReadingForm({ store, getReader, onSaved, onDeleted }) {
       say("Manca l'id del mezzo.", true);
       return fields.vehicle.focus();
     }
-    if (!date || date > today()) return say('Controlla la data.', true);
+    if (!date || date > today()) {
+      editDetails();
+      return say('Controlla la data.', true);
+    }
     await session.savedPhotoLoading; // saving earlier would lose the photo
     if (!session) return; // closed in the meantime
     if (hours == null && !session.photo) return say('Scrivi le ore o scatta una foto.', true);
@@ -236,6 +264,7 @@ export function createReadingForm({ store, getReader, onSaved, onDeleted }) {
     camera: async () => usePhoto(await pickFile($('#camera-input'))),
     gallery: async () => usePhoto(await pickFile($('#gallery-input'))),
     read: readPhoto,
+    editDetails,
     delete: remove,
   };
 
@@ -257,6 +286,7 @@ export function createReadingForm({ store, getReader, onSaved, onDeleted }) {
   fields.vehicle.addEventListener('input', () => {
     if (store.vehicle(vehicleId())) return fillFromVehicle(vehicleId());
     drawVehicleChips();
+    updateLayout();
     showCheck();
   });
 

@@ -1,6 +1,6 @@
 // Keeps the app on the phone, so it opens without network.
 // Change VERSION at every release, or phones stay on the old one.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const PREFIX = 'hour-meter-log-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
