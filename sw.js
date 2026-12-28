@@ -1,6 +1,6 @@
 // Keeps the app on the phone, so it opens without network.
 // Change VERSION at every release, or phones stay on the old one.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const PREFIX = 'hour-meter-log-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
@@ -30,6 +30,7 @@ const FILES = [
   'js/ui/dom.js',
   'js/ui/month.js',
   'js/ui/reading-form.js',
+  'js/ui/screen-fit.js',
   'js/ui/today.js',
   'js/ui/vehicles.js',
 ];
