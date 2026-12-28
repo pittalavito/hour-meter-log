@@ -63,7 +63,7 @@ async function reset() {
 function notices() {
   return html`
     ${!isPersistent && html`<p class="error">Questo browser non salva i dati: chiudendo la pagina si perdono.</p>`}
-    ${store.setting('demo') && html`<div class="note"><span>Mezzi e letture di esempio.</span><button data-action="reset">Svuota e inizia</button></div>`}`;
+    ${store.setting('demo') && html`<div class="note"><span>Dati di esempio</span><button class="plain" data-action="reset">Svuota e inizia</button></div>`}`;
 }
 
 function refresh() {
@@ -71,6 +71,7 @@ function refresh() {
   const scroll = scrollY;
   $('#view-header').innerHTML = view.header();
   $('#view-body').innerHTML = html`${notices()}${view.body()}`;
+  $('#view-footer').innerHTML = view.footer?.() ?? '';
   document.querySelectorAll('[data-tab]').forEach((button) => {
     if (button.dataset.tab === currentTab) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -85,7 +86,8 @@ function showTab(tab) {
   scrollTo(0, 0);
 }
 
-// Views declare handlers by name: data-action for clicks, data-change for fields.
+// A view gives header, body and an optional footer, kept above the tabs.
+// It declares handlers by name: data-action for clicks, data-change for fields.
 document.addEventListener('click', (event) => {
   const { action, tab } = event.target.closest('button')?.dataset ?? {};
   if (tab) showTab(tab);

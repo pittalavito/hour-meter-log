@@ -17,42 +17,55 @@
 <header><div class="content" id="view-header"></div></header>
 <main class="content" id="view-body"></main>
 
-<nav id="tabs" aria-label="Sezioni"><div>
-  <button data-tab="today">Oggi</button>
-  <button data-tab="month">Mese</button>
-  <button data-tab="vehicles">Mezzi</button>
-</div></nav>
+<div id="bottom-bar">
+  <div class="content" id="view-footer"></div>
+  <nav id="tabs" aria-label="Sezioni">
+    <button data-tab="today"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/></svg>Oggi</button>
+    <button data-tab="month"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Mese</button>
+    <button data-tab="vehicles"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="7" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg>Mezzi</button>
+  </nav>
+</div>
 
-<dialog id="reading-dialog" aria-label="Lettura">
+<dialog id="reading-dialog" aria-labelledby="form-title">
   <form id="reading-form" autocomplete="off">
     <div class="form-top">
       <h1 id="form-title">Lettura</h1>
       <button type="button" data-form-action="close">Chiudi</button>
     </div>
-    <img id="form-photo" alt="Foto del contaore" hidden>
-    <div class="actions">
-      <button type="button" data-form-action="camera">Scatta foto</button>
-      <button type="button" data-form-action="gallery">Scegli dalla galleria</button>
-      <button type="button" data-form-action="read" id="form-read" hidden>Leggi il numero</button>
-    </div>
-    <label>Ore sul contatore<input id="field-hours" inputmode="decimal" placeholder="0,0"></label>
-    <p id="form-message" class="small" role="status"></p>
-    <label>Id mezzo<input id="field-vehicle" autocapitalize="characters" placeholder="es. ESC-01"></label>
-    <div class="chips" id="form-vehicles"></div>
-    <label>Cliente<input id="field-client"></label>
-    <label>Utilizzatore<input id="field-operator"></label>
-    <div class="two">
-      <fieldset>
-        <legend>Turno</legend>
-        <div class="chips">
-          <button type="button" data-shift="giorno">Giorno</button>
-          <button type="button" data-shift="notte">Notte</button>
+    <div class="form-body" id="form-body">
+      <img id="form-photo" alt="Foto del contaore" hidden>
+      <div class="photo-actions">
+        <button type="button" data-form-action="camera">Scatta foto</button>
+        <button type="button" data-form-action="gallery">Galleria</button>
+        <button type="button" data-form-action="read" id="form-read" hidden>Leggi</button>
+      </div>
+      <label>Ore sul contatore<input id="field-hours" inputmode="decimal" placeholder="0,0"></label>
+      <p id="form-message" class="small" role="status"></p>
+      <div class="form-group" id="form-vehicle">
+        <label>Id mezzo<input id="field-vehicle" autocapitalize="characters" placeholder="es. ESC-01"></label>
+        <div class="chips" id="form-vehicles"></div>
+      </div>
+      <div class="form-summary" id="form-summary">
+        <span id="form-summary-text"></span>
+        <button type="button" class="plain" data-form-action="editDetails">Modifica</button>
+      </div>
+      <div class="form-group" id="form-details">
+        <label>Cliente<input id="field-client"></label>
+        <label>Utilizzatore<input id="field-operator"></label>
+        <div class="two">
+          <fieldset>
+            <legend>Turno</legend>
+            <div class="chips even">
+              <button type="button" data-shift="giorno">Giorno</button>
+              <button type="button" data-shift="notte">Notte</button>
+            </div>
+          </fieldset>
+          <label>Data<input id="field-date" type="date"></label>
         </div>
-      </fieldset>
-      <label>Data<input id="field-date" type="date"></label>
+      </div>
+      <button type="button" data-form-action="delete" id="form-delete" hidden>Elimina lettura</button>
     </div>
-    <button class="primary">Salva</button>
-    <button type="button" data-form-action="delete" id="form-delete" hidden>Elimina lettura</button>
+    <div class="form-footer"><button class="primary wide">Salva</button></div>
   </form>
 </dialog>
 

@@ -10,17 +10,22 @@ export function createVehiclesView({ store, refresh, reset }) {
 
   function vehicleItem(vehicle) {
     const last = confirmedFor(store.readings(), vehicle.id).at(-1);
-    return html`<li class="row static">
-      <span><b>${vehicle.id}</b><span class="small muted">${joinFilled(vehicle.client, vehicle.operator)}</span>
-        ${last && html`<span class="small muted">${formatHours(last.hours)} il ${formatShort(last.date)}</span>`}</span>
-      <button data-action="toggleActive" data-vehicle="${vehicle.id}">${vehicle.active ? 'Non in uso' : 'Rimetti in uso'}</button>
-    </li>`;
+    return html`<li><details>
+      <summary class="row">
+        <span><b>${vehicle.id}</b><span class="small muted">${joinFilled(vehicle.client, vehicle.operator)}</span></span>
+        ${vehicle.active ? last && html`<span class="small muted">${formatHours(last.hours)}</span>` : html`<span class="tag">Non in uso</span>`}
+      </summary>
+      <div class="vehicle-details">
+        <span class="small muted">${last ? `Ultima lettura il ${formatShort(last.date)}` : 'Nessuna lettura'}, turno di ${vehicle.shift}</span>
+        <button data-action="toggleActive" data-vehicle="${vehicle.id}">${vehicle.active ? 'Non più in uso' : 'Rimetti in uso'}</button>
+      </div>
+    </details></li>`;
   }
 
   function body() {
     const lastBackup = store.setting('lastBackup');
-    return html`<p class="muted small gap-top">Un mezzo si aggiunge da solo alla prima lettura. Cliente, utilizzatore e turno seguono l'ultima lettura salvata.</p>
-      <ul>${store.vehicles().map(vehicleItem)}</ul>
+    return html`<ul>${store.vehicles().map(vehicleItem)}</ul>
+      <p class="muted small">Un mezzo si aggiunge da solo alla prima lettura. Cliente, utilizzatore e turno seguono l'ultima lettura salvata.</p>
       <h2>Backup</h2>
       <p>I dati stanno solo su questo telefono. Salva un backup ogni tanto: contiene letture e mezzi, non le foto.</p>
       ${lastBackup && html`<p class="small muted">Ultimo backup: ${lastBackup}</p>`}

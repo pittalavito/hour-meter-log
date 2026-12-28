@@ -4,7 +4,7 @@ import {
   averageDailyHours, buildEstimates, compareWithPreviousEstimates, defaultEstimateDays, estimableDays, vehiclesReadIn,
 } from '../domain/estimates.js';
 import { formatHours, parseHours } from '../domain/numbers.js';
-import { STATUS, byDate, inMonth, previousReading, readingKey, reportedHours, statusOf } from '../domain/readings.js';
+import { STATUS, inMonth, previousReading, readingKey, reportedHours, statusOf } from '../domain/readings.js';
 import { saveTextFile } from '../services/files.js';
 import { html, timestamp, toast } from './dom.js';
 
@@ -27,30 +27,46 @@ export function createMonthView({ store, refresh }) {
     return saved.length ? saved : defaultEstimateDays(month, today());
   }
 
-  const header = () => html`<div class="stepper">
-    <button data-action="moveMonth" data-months="-1" aria-label="Mese prima">‹</button>
-    <h1>${formatMonth(month)}</h1>
-    <button data-action="moveMonth" data-months="1" aria-label="Mese dopo" ${month >= monthOf(today()) && html`disabled`}>›</button>
-  </div>`;
-
-  function figures(readings) {
+  function header() {
+    const readings = monthReadings();
     const count = (test) => readings.filter(test).length;
-    return html`<div class="figures">
-      <div><b>${vehiclesReadIn(readings, month).length}</b>mezzi</div>
-      <div><b>${count((r) => r.hours != null)}</b>letture</div>
-      <div><b>${count((r) => isEstimated(r) && r.estimate != null)}</b>stime</div>
+    const estimates = count((r) => isEstimated(r) && r.estimate != null);
+    return html`<div class="stepper">
+      <button data-action="moveMonth" data-months="-1" aria-label="Mese prima">‹</button>
+      <div>
+        <h1>${formatMonth(month)}</h1>
+        <p class="small">${vehiclesReadIn(readings, month).length} mezzi, ${count((r) => r.hours != null)} letture, ${estimates} stime</p>
+      </div>
+      <button data-action="moveMonth" data-months="1" aria-label="Mese dopo" ${month >= monthOf(today()) && html`disabled`}>›</button>
     </div>`;
   }
 
-  function estimateItem(vehicleId, estimates) {
-    const average = averageDailyHours(store.readings(), vehicleId, estimates[0].date);
-    return html`<li class="estimate">
-      <b>${vehicleId}</b>
-      <span class="small muted">${average == null ? 'una sola lettura: scrivi tu le ore' : `media ${formatHours(average)} ore al giorno`}</span>
-      <div class="days">${estimates.map((r) => html`<label>${formatWeekday(r.date)}
-        <input inputmode="decimal" data-change="editEstimate" data-key="${readingKey(r)}" value="${r.estimate == null ? '' : formatHours(r.estimate)}">
-      </label>`)}</div>
-    </li>`;
+  function footer() {
+    const count = report().rows.length;
+    return html`<button class="primary wide" data-action="exportCsv" ${!count && html`disabled`}>Esporta CSV (${count} righe)</button>`;
+  }
+
+  function estimateInput(estimate) {
+    if (!estimate) return null;
+    const value = estimate.estimate == null ? '' : formatHours(estimate.estimate);
+    const label = `${estimate.vehicleId}, ${formatWeekday(estimate.date)}`;
+    return html`<input inputmode="decimal" data-change="editEstimate" data-key="${readingKey(estimate)}" value="${value}" aria-label="${label}">`;
+  }
+
+  function estimatesTable(estimates) {
+    const days = [...new Set(estimates.map((r) => r.date))].sort();
+    const vehicleIds = [...new Set(estimates.map((r) => r.vehicleId))].sort();
+    const row = (id) => {
+      const average = averageDailyHours(store.readings(), id, days[0]);
+      return html`<tr>
+        <td><b>${id}</b><span class="small muted">${average == null ? 'scrivi le ore' : `media ${formatHours(average)}`}</span></td>
+        ${days.map((day) => html`<td>${estimateInput(estimates.find((r) => r.vehicleId === id && r.date === day))}</td>`)}
+      </tr>`;
+    };
+    return html`<table class="estimates">
+      <tr><th>Mezzo</th>${days.map((day) => html`<th>${formatWeekday(day)}</th>`)}</tr>
+      ${vehicleIds.map(row)}
+    </table>`;
   }
 
   function estimatesSection(readings) {
@@ -58,19 +74,19 @@ export function createMonthView({ store, refresh }) {
       return html`<h2>Stime di fine mese</h2><p class="muted">Servono prima delle letture in questo mese.</p>`;
     }
     const days = selectedDays();
-    const estimates = readings.filter(isEstimated).sort(byDate);
-    const vehicleIds = [...new Set(estimates.map((r) => r.vehicleId))].sort();
+    const estimates = readings.filter(isEstimated);
     return html`<h2>Stime di fine mese</h2>
-      <p>Scegli i giorni da stimare.</p>
-      <div class="chips">${estimableDays(month).map((day) => html`
+      <div class="chips even">${estimableDays(month).map((day) => html`
         <button data-action="toggleDay" data-day="${day}" aria-pressed="${String(days.includes(day))}">${formatWeekday(day)}</button>`)}
       </div>
       <div class="actions">
         <button class="primary" data-action="calculate" ${!days.length && html`disabled`}>${estimates.length ? 'Ricalcola le stime' : 'Calcola le stime'}</button>
         ${estimates.length > 0 && html`<button data-action="removeEstimates">Togli le stime</button>`}
       </div>
-      <p class="small muted">Ultima lettura più la media di ore al giorno del mezzo. Ogni numero si può correggere; ricalcolando, le correzioni si perdono.</p>
-      <ul>${vehicleIds.map((id) => estimateItem(id, estimates.filter((r) => r.vehicleId === id)))}</ul>`;
+      <p class="small muted">${estimates.length
+        ? 'Tocca un numero per correggerlo. Ricalcolando, le correzioni si perdono.'
+        : 'Scegli i giorni: ultima lettura più la media di ore al giorno del mezzo.'}</p>
+      ${estimates.length > 0 && estimatesTable(estimates)}`;
   }
 
   function comparisonSection() {
@@ -96,9 +112,7 @@ export function createMonthView({ store, refresh }) {
     if (!clients.includes(client)) client = '';
     const { header: columns, rows } = report();
     const exportedAt = store.setting(exportedSetting(month));
-    const disabled = !rows.length && html`disabled`;
     return html`<h2>CSV</h2>
-      ${missingWarning(readings)}
       ${exportedAt && html`<p class="small muted">Già esportato il ${exportedAt}.</p>`}
       <label>Cliente<select data-change="chooseClient">
         <option value="">Tutti</option>
@@ -106,10 +120,9 @@ export function createMonthView({ store, refresh }) {
       </select></label>
       <label class="switch"><input type="checkbox" data-change="markEstimates" ${store.setting('markEstimates') && html`checked`}>Aggiungi una colonna che segna le stime</label>
       <div class="actions">
-        <button class="primary" data-action="exportCsv" ${disabled}>Esporta CSV (${rows.length} righe)</button>
-        <button data-action="copyCsv" ${disabled}>Copia</button>
+        <button data-action="copyCsv" ${!rows.length && html`disabled`}>Copia il CSV</button>
       </div>
-      ${rows.length > 0 && html`<details><summary>Anteprima delle ultime righe</summary><div class="scroll"><table>
+      ${rows.length > 0 && html`<details><summary>Anteprima delle ultime righe</summary><div class="scroll"><table class="preview">
         <tr>${columns.map((name) => html`<th>${name}</th>`)}</tr>
         ${rows.slice(-PREVIEW_ROWS).map((row) => html`<tr>${row.map((cell) => html`<td>${cell}</td>`)}</tr>`)}
       </table></div></details>`}`;
@@ -117,7 +130,7 @@ export function createMonthView({ store, refresh }) {
 
   function body() {
     const readings = monthReadings();
-    return html`${figures(readings)}${estimatesSection(readings)}${comparisonSection()}${csvSection(readings)}`;
+    return html`${missingWarning(readings)}${estimatesSection(readings)}${comparisonSection()}${csvSection(readings)}`;
   }
 
   async function replaceEstimates(days) {
@@ -188,5 +201,5 @@ export function createMonthView({ store, refresh }) {
     },
   };
 
-  return { header, body, actions, changes, onShow: () => { chosenDays = null; } };
+  return { header, body, footer, actions, changes, onShow: () => { chosenDays = null; } };
 }

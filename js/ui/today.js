@@ -4,7 +4,7 @@ import { STATUS, previousReading, readingKey, statusOf } from '../domain/reading
 import { readPendingPhotos } from '../services/pending-photos.js';
 import { $, html, joinFilled, meter, pickFile, toast } from './dom.js';
 
-const CAMERA_ICON = html`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
+const CAMERA_ICON = html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
 
 const byVehicle = (a, b) => a.vehicleId.localeCompare(b.vehicleId);
 
@@ -32,10 +32,13 @@ export function createTodayView({ store, form, getReader, refresh }) {
         <button data-action="moveDay" data-days="1" aria-label="Giorno dopo" ${isToday && html`disabled`}>›</button>
       </div>
       ${total > 0 && html`
-        <p class="view-summary"><b>${done.length} di ${total}</b> mezzi fatti</p>
-        <div class="progress"><i style="width:${(done.length / total) * 100}%"></i></div>`}
-      <button class="primary" id="take-photo" data-action="takePhoto">${CAMERA_ICON}Fotografa il contaore</button>`;
+        <div class="progress-line">
+          <div class="progress"><i style="width:${(done.length / total) * 100}%"></i></div>
+          ${done.length} di ${total} fatti
+        </div>`}`;
   }
+
+  const footer = () => html`<button class="primary wide" id="take-photo" data-action="takePhoto">${CAMERA_ICON}Fotografa il contaore</button>`;
 
   function pendingNote() {
     const count = pendingCount();
@@ -44,7 +47,7 @@ export function createTodayView({ store, form, getReader, refresh }) {
     const label = isReading ? 'Leggo...' : isReady ? 'Leggi ora' : 'Senza rete';
     return html`<div class="note">
       <span>${count === 1 ? '1 foto ancora da leggere' : `${count} foto ancora da leggere`}</span>
-      ${getReader() && html`<button data-action="readPending" ${(isReading || !isReady) && html`disabled`}>${label}</button>`}
+      ${getReader() && html`<button class="plain" data-action="readPending" ${(isReading || !isReady) && html`disabled`}>${label}</button>`}
     </div>`;
   }
 
@@ -105,5 +108,5 @@ export function createTodayView({ store, form, getReader, refresh }) {
     readPending,
   };
 
-  return { header, body, actions, readPending, showDate: (value) => { date = value; } };
+  return { header, body, footer, actions, readPending, showDate: (value) => { date = value; } };
 }
