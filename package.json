@@ -1,0 +1,8 @@
+{
+  "name": "hour-meter-log",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
