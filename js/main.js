@@ -6,8 +6,11 @@ import { createPhotoReader } from './services/photo-reader.js';
 import { $, html, toast } from './ui/dom.js';
 import { createMonthView } from './ui/month.js';
 import { createReadingForm } from './ui/reading-form.js';
+import { fitToPhone } from './ui/screen-fit.js';
 import { createTodayView } from './ui/today.js';
 import { createVehiclesView } from './ui/vehicles.js';
+
+fitToPhone();
 
 let isPersistent = true;
 let reader = null; // set later, if a photo reader is available
